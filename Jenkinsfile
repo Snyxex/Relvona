@@ -1,5 +1,5 @@
 pipeline {
-    agent { label 'node01-linux-build' }
+    agent { label 'linux && podman' }
 
     options {
         skipDefaultCheckout(true)

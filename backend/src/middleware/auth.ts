@@ -5,7 +5,7 @@ import { organizationMembers, organizations, apiKeys, platformSupportSessions } 
 import { eq, and } from "drizzle-orm";
 import { setLogContext } from "../observability/logger.js";
 import crypto from "crypto";
-import { getCurrentUser, getOrganizationMembership, hasOrganizationRole, type OrganizationRole } from "../auth/session.js";
+import { DEFAULT_STEP_UP_MAX_AGE_SECONDS, getCurrentUser, getOrganizationMembership, getSession, hasOrganizationRole, isSessionFresh, type OrganizationRole } from "../auth/session.js";
 import { dashboardDomainFromRequest, organizationForVerifiedDashboardDomain } from "../services/dashboardDomainService.js";
 import { permissionsForRole, type OrganizationPermission } from "../services/organizationRbacService.js";
 import type { TwoFactorPolicy } from "../services/platformSecurityService.js";
@@ -69,6 +69,25 @@ export async function authenticate(req: AuthRequest, res: Response, next: NextFu
   } catch {
     return res.status(401).json({ error: "Authentication required" });
   }
+}
+
+export function requireRecentAuth(maxAgeSeconds = DEFAULT_STEP_UP_MAX_AGE_SECONDS) {
+  return async function enforceRecentAuth(req: AuthRequest, res: Response, next: NextFunction) {
+    if (!req.user) return res.status(401).json({ error: "Authentication required" });
+    try {
+      const session = await getSession(req);
+      if (!session?.session?.createdAt || !isSessionFresh(session.session.createdAt, maxAgeSeconds)) {
+        return res.status(403).json({
+          error: "REAUTHENTICATION_REQUIRED",
+          code: "REAUTHENTICATION_REQUIRED",
+          maxAgeSeconds,
+        });
+      }
+      return next();
+    } catch {
+      return res.status(401).json({ error: "Authentication required" });
+    }
+  };
 }
 
 export function requirePlatformAdmin(req: AuthRequest, res: Response, next: NextFunction) {

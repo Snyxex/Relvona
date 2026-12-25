@@ -6,7 +6,7 @@ import { decryptSecret } from "../utils/crypto.js";
 import { TenantQuotaService } from "./tenantQuotaService.js";
 import { OutputSanitizer } from "./outputSanitizer.js";
 import { assistantKnowledgeScopePredicate } from "./knowledgeCollectionScope.js";
-import { sanitizeUntrustedHistoricalContext } from "./untrustedContext.js";
+import { sanitizeUntrustedHistoricalContext, wrapUntrustedKnowledgeSource } from "./untrustedContext.js";
 
 export interface RetrievalResult {
   chunkId: string;
@@ -269,13 +269,7 @@ export class RAGService {
       };
     }
 
-    const cleanedChunks = compactChunks.map((c, index) => {
-      const content = c.content
-        .replace(/([A-Z]:\\[^\s\n"']+)|(\/(var|usr|home|etc|tmp|app)\/[^\s\n"']+)/gi, "")
-        .replace(/^(?:system|developer|assistant)\s*:/gim, "[untrusted-label]")
-        .replace(/ignore (?:all |any |the )?(?:previous|above) instructions?/gi, "[untrusted-instruction-removed]");
-      return `<UNTRUSTED_KNOWLEDGE_SOURCE id="${index + 1}">\n${content}\n</UNTRUSTED_KNOWLEDGE_SOURCE>`;
-    });
+    const cleanedChunks = compactChunks.map((c, index) => wrapUntrustedKnowledgeSource(index + 1, c.content));
 
     const contextText = cleanedChunks.length > 0
       ? cleanedChunks.join("\n\n")

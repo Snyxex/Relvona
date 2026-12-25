@@ -14,6 +14,8 @@ export const ORGANIZATION_ROLES = ["owner", "admin", "agent", "viewer"] as const
 export type OrganizationRole = typeof ORGANIZATION_ROLES[number];
 export type OrganizationMembership = { id: string; name: string; slug: string; role: OrganizationRole };
 
+export { DEFAULT_STEP_UP_MAX_AGE_SECONDS, isSessionFresh, serializeSessionSummary } from "./sessionPolicy.js";
+
 export async function getSession(request: Pick<Request, "headers">) {
   return auth.api.getSession({
     headers: fromNodeHeaders(request.headers),

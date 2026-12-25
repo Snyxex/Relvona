@@ -28,3 +28,11 @@ export function wrapUntrustedHistoricalContext(kind: "conversation_summary" | "v
   if (!sanitized) return undefined;
   return `<UNTRUSTED_PRIOR_CONTEXT kind="${kind}">\n${sanitized}\n</UNTRUSTED_PRIOR_CONTEXT>`;
 }
+
+export function wrapUntrustedKnowledgeSource(index: number, value: unknown, maxLength = 1_800): string {
+  const withoutPaths = typeof value === "string"
+    ? value.replace(/([A-Z]:\\[^\s\n"']+)|(\/(var|usr|home|etc|tmp|app)\/[^\s\n"']+)/gi, "")
+    : "";
+  const sanitized = sanitizeUntrustedHistoricalContext(withoutPaths, maxLength);
+  return `<UNTRUSTED_KNOWLEDGE_SOURCE id="${index}">\n${sanitized}\n</UNTRUSTED_KNOWLEDGE_SOURCE>`;
+}

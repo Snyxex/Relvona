@@ -11,11 +11,9 @@
 - **Entra SSO:** Custom Better Auth endpoint accepts Microsoft Entra ID sign-ins. It validates tenant-bound issuer/audience/nonce, stores single-use state, restricts domains, and resolves organization membership. Phase 1 adds RFC 7636 S256 PKCE. A randomly generated verifier is encrypted at rest, associated with a one-time state, and sent only to Microsoft's token endpoint. It must not be logged.
 - **Initial administrator:** The public platform bootstrap API is one-time and uses an advisory lock. Phase 1 additionally requires `PLATFORM_BOOTSTRAP_TOKEN` (minimum 32 characters) in production, supplied in `X-Platform-Bootstrap-Token`. No token is persisted in the database.
 
-## Auth library and migration warning
+## Auth library and migration status
 
-Installed/declared dependency baseline is Better Auth 1.7.2 and `@better-auth/drizzle-adapter` 1.7.2. Their 1.7.7 patch line fixes upstream security advisories affecting certain enabled flow combinations. This application does **not** currently enable every affected upstream plugin; actual exploitability must be evaluated per configuration. Nevertheless, upgrading both packages together to a current patched stable release is a **required dependency-hardening task**, not part of this PKCE schema change.
-
-**Important:** Upgrading from Better Auth 1.7.0–1.7.2 to 1.7.3+ may require the official `auth_accounts.issuer` schema cleanup. This project currently declares `issuer` NOT NULL and stores issuer values. Do not blindly change the version or run `drizzle-kit push` in production without a tested, reversible account-schema migration. Maintain existing user identifiers and sessions.
+Installed/declared dependency baseline is Better Auth `1.7.16` and `@better-auth/drizzle-adapter` `1.7.16` (upgraded from `1.7.2` in `backend/package.json` and `frontend/package.json`). `auth_accounts.issuer` is declared `NOT NULL` with default `"local"` in `backend/src/db/schema.ts`. Always verify `drizzle-kit` schema diffs and run migration rehearsals before further upgrades.
 
 ## Remaining design work
 

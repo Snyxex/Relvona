@@ -3,13 +3,15 @@ import { AuthService } from "../services/authService.js";
 import { InvitationService } from "../services/invitationService.js";
 import { authenticate, AuthRequest } from "../middleware/auth.js";
 import { db } from "../db/index.js";
-import { users, organizationMembers, organizations } from "../db/schema.js";
-import { eq } from "drizzle-orm";
+import { authSessions, users, organizationMembers, organizations } from "../db/schema.js";
+import { and, desc, eq, gt, ne } from "drizzle-orm";
 import { createRateLimiter } from "../middleware/security.js";
 import { ProfileAvatarService } from "../services/profileAvatarService.js";
 import { sendInternalError } from "../utils/httpErrors.js";
 import { normalizeUserTheme } from "../services/userThemeService.js";
 import { isBootstrapTokenAuthorized } from "../auth/bootstrapGuard.js";
+import { requireScreenedNewPassword } from "../auth/password.js";
+import { getSession, serializeSessionSummary } from "../auth/session.js";
 
 const router = Router();
 
@@ -19,8 +21,15 @@ router.post("/setup/platform-admin", createRateLimiter({ keyPrefix: "platform-bo
   const { name, email, password, passwordConfirmation, organizationName } = req.body || {};
   if (typeof name !== "string" || name.trim().length < 2 || name.length > 100 || typeof organizationName !== "string" || organizationName.trim().length < 2 || organizationName.length > 120 || typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || typeof password !== "string" || [...password].length < 15 || [...password].length > 128 || password !== passwordConfirmation) return res.status(400).json({ error: "Invalid setup data" });
   try {
+    await requireScreenedNewPassword(password, { email, name });
     return res.status(201).json(await AuthService.bootstrapPlatformAdmin({ name, email, password, organizationName }));
   } catch (error) {
+    if ((error as Error).message === "COMPROMISED_PASSWORD") {
+      return res.status(400).json({ error: "COMPROMISED_PASSWORD" });
+    }
+    if ((error as Error).message === "INVALID_PASSWORD_POLICY") {
+      return res.status(400).json({ error: "INVALID_PASSWORD_POLICY" });
+    }
     if ((error as Error).message === "PLATFORM_ADMIN_ALREADY_EXISTS") {
       return res.status(409).json({ error: "Die Ersteinrichtung wurde bereits abgeschlossen.", code: "PLATFORM_ADMIN_ALREADY_EXISTS" });
     }
@@ -46,6 +55,7 @@ router.post("/invitations/:token/accept", createRateLimiter({ keyPrefix: "invite
     const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
     const password = req.body?.password;
     if (name.length < 2 || name.length > 100 || typeof password !== "string" || [...password].length < 15 || [...password].length > 128) return res.status(400).json({ error: "Invalid invitation acceptance" });
+    await requireScreenedNewPassword(password, { email: invite.email, name });
     const result = await InvitationService.accept(req.params.token, { email: invite.email }, { name, password });
     return res.status(201).json(result);
   } catch (error) {
@@ -82,6 +92,43 @@ function rejectProfileIdentityOverride(req: AuthRequest, res: import("express").
 router.use("/me", authenticate, rejectProfileIdentityOverride);
 
 router.get("/me", authenticate, async (req: AuthRequest, res) => res.json({ user: req.user }));
+
+router.get("/me/sessions", authenticate, async (req: AuthRequest, res) => {
+  const current = await getSession(req);
+  const currentSessionId = current?.session?.id ?? null;
+  const rows = await db.select({
+    id: authSessions.id,
+    ipAddress: authSessions.ipAddress,
+    userAgent: authSessions.userAgent,
+    createdAt: authSessions.createdAt,
+    updatedAt: authSessions.updatedAt,
+    expiresAt: authSessions.expiresAt,
+  }).from(authSessions)
+    .where(and(eq(authSessions.userId, req.user!.id), gt(authSessions.expiresAt, new Date())))
+    .orderBy(desc(authSessions.createdAt))
+    .limit(50);
+  return res.json(rows.map((row) => serializeSessionSummary(row, currentSessionId)));
+});
+
+router.delete("/me/sessions/:sessionId", authenticate, createRateLimiter({ keyPrefix: "session-revoke", limit: 30, windowMs: 15 * 60_000 }), async (req: AuthRequest, res) => {
+  const sessionId = typeof req.params.sessionId === "string" ? req.params.sessionId.trim() : "";
+  if (!sessionId || sessionId.length > 128) return res.status(400).json({ error: "INVALID_SESSION_ID" });
+  const deleted = await db.delete(authSessions)
+    .where(and(eq(authSessions.id, sessionId), eq(authSessions.userId, req.user!.id)))
+    .returning({ id: authSessions.id });
+  if (deleted.length === 0) return res.status(404).json({ error: "SESSION_NOT_FOUND" });
+  return res.status(204).end();
+});
+
+router.post("/me/sessions/revoke-others", authenticate, createRateLimiter({ keyPrefix: "session-revoke-others", limit: 15, windowMs: 15 * 60_000 }), async (req: AuthRequest, res) => {
+  const current = await getSession(req);
+  const currentSessionId = current?.session?.id;
+  if (!currentSessionId) return res.status(401).json({ error: "Authentication required" });
+  const deleted = await db.delete(authSessions)
+    .where(and(eq(authSessions.userId, req.user!.id), ne(authSessions.id, currentSessionId)))
+    .returning({ id: authSessions.id });
+  return res.json({ revokedCount: deleted.length });
+});
 
 router.get("/organizations", authenticate, async (req: AuthRequest, res) => {
   const memberships = await db.select({ id: organizations.id, name: organizations.name, slug: organizations.slug, role: organizationMembers.role, organizationStatus: organizations.status, membershipStatus: organizationMembers.status }).from(organizationMembers).innerJoin(organizations, eq(organizations.id, organizationMembers.organizationId)).where(eq(organizationMembers.userId, req.user!.id));
