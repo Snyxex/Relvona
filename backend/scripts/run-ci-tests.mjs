@@ -32,6 +32,7 @@ const groups = {
   ],
   security: [
     "security.test.ts",
+    "sessionSecurity.test.ts",
     "untrustedContext.test.ts",
   ],
   integration: [

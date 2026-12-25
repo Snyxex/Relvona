@@ -5,7 +5,7 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { db } from "../db/index.js";
 import * as schema from "../db/schema.js";
 import { verifiedDashboardOrigins } from "../services/dashboardDomainService.js";
-import { hashPassword, verifyPassword } from "./password.js";
+import { hashPassword, requireScreenedNewPassword, verifyPassword } from "./password.js";
 import { entraPlugin } from "./entraPlugin.js";
 import { getTwoFactorPolicy } from "../services/platformSecurityService.js";
 
@@ -35,6 +35,26 @@ export const auth = betterAuth({
     before: createAuthMiddleware(async (context) => {
       if (context.path === "/two-factor/disable" && await getTwoFactorPolicy() === "required") {
         throw new APIError("FORBIDDEN", { code: "TWO_FACTOR_REQUIRED", message: "Zwei-Faktor-Authentifizierung ist auf dieser Plattform verpflichtend." });
+      }
+      if (["/change-password", "/reset-password", "/set-password", "/sign-up/email"].includes(context.path)) {
+        const body = (context.body || {}) as Record<string, unknown>;
+        const newPassword = body.newPassword ?? body.password;
+        if (typeof newPassword === "string") {
+          try {
+            await requireScreenedNewPassword(newPassword, {
+              email: typeof body.email === "string" ? body.email : undefined,
+              name: typeof body.name === "string" ? body.name : undefined,
+            });
+          } catch (error) {
+            const code = (error as Error).message;
+            throw new APIError("BAD_REQUEST", {
+              code,
+              message: code === "COMPROMISED_PASSWORD"
+                ? "Dieses Passwort wurde als unsicher oder kompromittiert erkannt. Bitte wählen Sie eine andere Passphrase."
+                : "Das Passwort entspricht nicht der Passwort-Richtlinie (15–128 Zeichen).",
+            });
+          }
+        }
       }
     }),
   },
