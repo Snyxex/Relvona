@@ -10,12 +10,14 @@ Welcome to the Relvona documentation. This documentation is written for administ
 - [Integrations](integrations.md) — HubSpot, Zendesk, Google Calendar, Microsoft Calendar, webhooks, and synchronization.
 - [Support automation](support-automation-guide.md) — rule setup, simulation, rollout, operational safeguards, and troubleshooting.
 - [Security and privacy](security.md) — tenant isolation, authentication, secrets, PII protection, RLS, uploads, rate limits, and operational security.
+- [HTTP API reference](api/README.md) — authentication boundaries and OpenAPI excerpt (`docs/api/openapi.yaml`).
 - [Answer quality preview](answer-quality-preview.md) — manual draft review, citation checks, and explicitly limited heuristics.
 
 ## Administration and operations
 
 - [Platform administration](platform-administration.md)
 - [Production operations](production-operations.md)
+- [Production readiness audit](audits/production-readiness.md)
 - [Object storage](object-storage.md)
 - [Privacy architecture](privacy-architecture.md)
 - [Technology stack](technologie-stack.md)

@@ -1,0 +1,50 @@
+{
+  "name": "frontend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "typecheck": "tsc --noEmit",
+    "build": "next build",
+    "start": "next start",
+    "lint": "biome lint --diagnostic-level=error .",
+    "lint:ci": "node scripts/run-biome-changed.mjs lint",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "format:ci": "node scripts/run-biome-changed.mjs format",
+    "test:security": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types scripts/test-server-page-auth.mjs",
+    "test:security:integration": "node scripts/test-server-page-auth-integration.mjs",
+    "test:ui-utils": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test:e2e": "playwright test",
+    "clean": "node -e \"import('node:fs').then(fs=>fs.rmSync('.next',{recursive:true,force:true}))\""
+  },
+  "dependencies": {
+    "@hookform/resolvers": "^5.9.1",
+    "@relvona/contracts": "^1.0.0",
+    "@tanstack/react-query": "^5.90.2",
+    "axios": "^1.20.0",
+    "better-auth": "1.7.16",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.38.0",
+    "next": "16.4.5",
+    "qrcode": "^1.5.4",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "react-hook-form": "^7.87.0",
+    "socket.io-client": "^4.8.3",
+    "tailwind-merge": "^3.6.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.12",
+    "@playwright/test": "^1.66.1",
+    "@relvona/tsconfig": "^1.0.0",
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tailwindcss": "^4",
+    "typescript": "^5"
+  }
+}

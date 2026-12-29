@@ -1,0 +1,73 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "ui": "stream",
+  "globalDependencies": [".env.example", "package.json", "package-lock.json"],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "tsconfig.tsbuildinfo"],
+      "env": ["NEXT_PUBLIC_API_URL"]
+    },
+    "typecheck": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "lint": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "format:check": {
+      "outputs": []
+    },
+    "test:ci:unit": {
+      "dependsOn": ["build"],
+      "outputs": []
+    },
+    "test:ci:ai": {
+      "dependsOn": ["build"],
+      "outputs": []
+    },
+    "test:ci:security": {
+      "dependsOn": ["build"],
+      "outputs": []
+    },
+    "test:ci:integration": {
+      "dependsOn": ["build"],
+      "cache": false
+    },
+    "test:pipex": {
+      "dependsOn": ["build"],
+      "outputs": []
+    },
+    "test:ui-utils": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "test:security": {
+      "dependsOn": ["^build"],
+      "outputs": []
+    },
+    "test:e2e": {
+      "dependsOn": ["build"],
+      "cache": false,
+      "passThroughEnv": [
+        "CI",
+        "E2E_PORT",
+        "NEXT_PUBLIC_API_URL",
+        "INTERNAL_API_URL"
+      ]
+    },
+    "db:migrate": {
+      "cache": false
+    },
+    "dev": {
+      "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
+    },
+    "clean": {
+      "cache": false
+    }
+  }
+}

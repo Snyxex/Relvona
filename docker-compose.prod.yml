@@ -36,8 +36,18 @@ services:
     networks: [data]
 
   backend:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
     restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
     stop_grace_period: 35s
     mem_limit: 768m
     cpus: 1.0
@@ -84,9 +94,14 @@ services:
 
   migrate:
     build:
-      context: ./backend
+      context: .
+      dockerfile: apps/backend/Dockerfile
       target: migrator
     restart: "no"
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     depends_on:
       postgres: { condition: service_healthy }
     environment:
@@ -98,8 +113,18 @@ services:
     networks: [data]
 
   worker:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
     restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
     stop_grace_period: 35s
     mem_limit: 1024m
     cpus: 1.5
@@ -136,10 +161,19 @@ services:
 
   frontend:
     build:
-      context: ./frontend
+      context: .
+      dockerfile: apps/frontend/Dockerfile
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:?set NEXT_PUBLIC_API_URL in .env}
     restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
     mem_limit: 384m
     cpus: 0.5
     depends_on: [backend]

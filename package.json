@@ -2,10 +2,42 @@
   "name": "relvona",
   "version": "1.0.0",
   "private": true,
+  "license": "Apache-2.0",
+  "packageManager": "npm@11.21.3",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.25.12"
+    },
+    "gcp-metadata": {
+      "gaxios": "7.3.1"
+    }
+  },
+  "devDependencies": {
+    "turbo": "^2.5.0"
+  },
   "scripts": {
-    "dev:backend": "npm --prefix backend run dev",
-    "dev:frontend": "npm --prefix frontend run dev",
-    "build:backend": "npm --prefix backend run build",
-    "build:frontend": "npm --prefix frontend run build"
+    "dev": "turbo run dev",
+    "dev:backend": "turbo run dev --filter=relvona-backend",
+    "dev:frontend": "turbo run dev --filter=frontend",
+    "build": "turbo run build",
+    "build:contracts": "turbo run build --filter=@relvona/contracts",
+    "build:backend": "turbo run build --filter=relvona-backend...",
+    "build:frontend": "turbo run build --filter=frontend...",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "lint:backend": "turbo run lint --filter=relvona-backend",
+    "lint:frontend": "turbo run lint --filter=frontend",
+    "format:check": "turbo run format:check",
+    "test": "turbo run test:ci:unit test:ci:ai test:ci:security test:ui-utils test:security",
+    "test:e2e": "turbo run test:e2e --filter=frontend --",
+    "clean": "turbo run clean",
+    "audit": "npm audit --audit-level=high"
   }
 }

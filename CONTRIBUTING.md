@@ -21,13 +21,11 @@ Requirements:
 ```bash
 git clone https://github.com/Snyxex/Relvona.git
 cd Relvona
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env.local
+cp apps/backend/.env.example apps/backend/.env
+cp apps/frontend/.env.example apps/frontend/.env.local
 docker compose up -d postgres redis
-npm --prefix backend install
-npm --prefix frontend install
-npm run dev:backend
-npm run dev:frontend
+npm install
+npm run dev
 ```
 
 Use local development secrets only. Never reuse example or CI values in production.

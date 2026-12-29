@@ -1,0 +1,635 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --background: #070b14;
+  --foreground: #e8edf6;
+  --card: #0d1422;
+  --card-strong: #111a2b;
+  --muted: #172033;
+  --muted-foreground: #8c9ab0;
+  --border: #202c42;
+  --border-strong: #2d3b55;
+  --primary: #4f8cff;
+  --primary-hover: #6aa0ff;
+  --primary-foreground: #ffffff;
+  --destructive: #ff6b7a;
+  --success: #43d3a0;
+  --warning: #f4bb5b;
+  --ring: rgba(79, 140, 255, 0.42);
+  --font-geist-sans:
+    Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  --font-geist-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 16px 42px rgba(0, 0, 0, 0.12);
+  --shadow-elevated: 0 18px 60px rgba(0, 0, 0, 0.34);
+  --user-font-size: 16px;
+  --user-radius: 12px;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-destructive: var(--destructive);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-width: 0;
+  max-width: 100vw;
+  overflow-x: hidden;
+  overscroll-behavior-x: none;
+}
+
+html {
+  background: var(--background);
+  font-size: var(--user-font-size);
+}
+
+body {
+  background:
+    radial-gradient(
+      circle at 12% -10%,
+      rgba(79, 140, 255, 0.11),
+      transparent 28rem
+    ),
+    radial-gradient(
+      circle at 92% 4%,
+      rgba(94, 234, 212, 0.055),
+      transparent 24rem
+    ),
+    var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+}
+
+::selection {
+  background: rgba(79, 140, 255, 0.3);
+  color: #fff;
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+input,
+select,
+textarea,
+button {
+  max-width: 100%;
+  font: inherit;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+input,
+select,
+textarea {
+  border-color: var(--border) !important;
+  transition:
+    border-color 140ms ease,
+    box-shadow 140ms ease,
+    background-color 140ms ease;
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--border-strong) !important;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3px var(--ring);
+  outline: none;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #637188;
+}
+
+button,
+a[class*="rounded"] {
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease,
+    opacity 140ms ease,
+    transform 140ms ease,
+    box-shadow 140ms ease;
+}
+
+button:active:not(:disabled),
+a[class*="rounded"]:active {
+  transform: translateY(1px);
+}
+
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Semantic surfaces used by newer admin and portal pages. */
+.bg-card {
+  background-color: color-mix(in srgb, var(--card) 96%, transparent) !important;
+  border-color: var(--border) !important;
+  box-shadow: var(--shadow-card);
+}
+
+.bg-muted,
+[class*="bg-muted/"] {
+  background-color: color-mix(
+    in srgb,
+    var(--muted) 72%,
+    transparent
+  ) !important;
+}
+
+.text-muted-foreground {
+  color: var(--muted-foreground) !important;
+}
+
+.text-destructive {
+  color: var(--destructive) !important;
+}
+
+.border-destructive\/40 {
+  border-color: color-mix(
+    in srgb,
+    var(--destructive) 40%,
+    transparent
+  ) !important;
+}
+
+/* Legacy dashboard visual unification. */
+.h-screen:has(> aside.w-64) {
+  background: transparent !important;
+}
+
+.h-screen > aside.w-64 {
+  background: color-mix(in srgb, var(--card) 92%, transparent) !important;
+  border-color: var(--border) !important;
+  box-shadow: 18px 0 50px rgba(0, 0, 0, 0.16);
+  backdrop-filter: blur(18px);
+}
+
+.h-screen > aside.w-64 > div:first-child > div:first-child {
+  border-color: var(--border) !important;
+}
+
+.h-screen > aside.w-64 nav {
+  scrollbar-width: thin;
+}
+
+.h-screen > aside.w-64 nav > button,
+.h-screen > aside.w-64 nav > a {
+  min-height: 38px;
+  border: 1px solid transparent;
+  border-radius: 0.65rem !important;
+}
+
+.h-screen > aside.w-64 nav > button:hover,
+.h-screen > aside.w-64 nav > a:hover {
+  background: color-mix(in srgb, var(--muted) 78%, transparent) !important;
+  border-color: var(--border);
+}
+
+.h-screen > aside.w-64 nav > button.bg-blue-600 {
+  background: linear-gradient(135deg, #367bf5, #4f8cff) !important;
+  border-color: rgba(123, 167, 255, 0.35);
+  box-shadow: 0 7px 20px rgba(43, 107, 230, 0.2);
+}
+
+.h-screen:has(> aside.w-64) > main {
+  background: transparent !important;
+  scroll-behavior: smooth;
+}
+
+/* Existing Tailwind slate surfaces are softened globally for visual hierarchy. */
+.bg-slate-950 {
+  background-color: var(--background) !important;
+}
+
+.bg-slate-50 {
+  background-color: var(--background) !important;
+}
+
+.bg-white {
+  background-color: var(--card) !important;
+}
+
+.bg-slate-900 {
+  background-color: color-mix(in srgb, var(--card) 94%, transparent) !important;
+}
+
+.bg-slate-800 {
+  background-color: var(--muted) !important;
+}
+
+.bg-slate-800\/80,
+.bg-slate-800\/70,
+.bg-slate-800\/60,
+.bg-slate-800\/50,
+.bg-slate-800\/40 {
+  background-color: color-mix(
+    in srgb,
+    var(--muted) 72%,
+    transparent
+  ) !important;
+}
+
+.border-slate-800 {
+  border-color: var(--border) !important;
+}
+
+.border-slate-200,
+.border-slate-300 {
+  border-color: var(--border) !important;
+}
+
+.border-slate-700 {
+  border-color: var(--border-strong) !important;
+}
+
+.text-slate-100,
+.text-slate-200 {
+  color: var(--foreground) !important;
+}
+
+.text-slate-900,
+.text-slate-800,
+.text-slate-700 {
+  color: var(--foreground) !important;
+}
+
+.text-slate-300 {
+  color: color-mix(
+    in srgb,
+    var(--foreground) 82%,
+    var(--muted-foreground)
+  ) !important;
+}
+
+.text-slate-400 {
+  color: var(--muted-foreground) !important;
+}
+
+.rounded:not(.rounded-full),
+.rounded-lg:not(.rounded-full),
+.rounded-xl:not(.rounded-full),
+.rounded-2xl:not(.rounded-full) {
+  border-radius: var(--user-radius) !important;
+}
+
+html[data-density="compact"] input,
+html[data-density="compact"] select,
+html[data-density="compact"] textarea,
+html[data-density="compact"] button {
+  line-height: 1.15;
+}
+
+html[data-density="spacious"] input,
+html[data-density="spacious"] select,
+html[data-density="spacious"] textarea,
+html[data-density="spacious"] button {
+  line-height: 1.65;
+}
+
+.text-slate-500 {
+  color: color-mix(
+    in srgb,
+    var(--muted-foreground) 86%,
+    var(--foreground)
+  ) !important;
+}
+
+/* Cards and panels get consistent elevation without changing component markup. */
+.rounded-xl.border,
+.rounded-2xl.border {
+  border-color: var(--border);
+}
+
+main > div > section.rounded-xl,
+main > div > div.rounded-xl,
+main .bg-slate-900.border.rounded-xl {
+  box-shadow: var(--shadow-card);
+}
+
+table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+thead {
+  position: relative;
+}
+
+tbody tr {
+  transition: background-color 120ms ease;
+}
+
+tbody tr:hover {
+  background: rgba(79, 140, 255, 0.045);
+}
+
+th {
+  letter-spacing: 0.025em;
+}
+
+/* Better browser scrollbars for long inboxes, lists and configuration pages. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #35435a transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: #35435a;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: #4a5c77;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* Toasts should feel stable instead of continuously bouncing. */
+.fixed.top-4.right-4.animate-bounce {
+  animation: supportai-toast-in 180ms ease-out both !important;
+  border: 1px solid rgba(147, 181, 255, 0.32);
+  background: rgba(35, 94, 205, 0.96) !important;
+  box-shadow: var(--shadow-elevated);
+  backdrop-filter: blur(12px);
+}
+
+@keyframes supportai-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 900px) {
+  .h-screen:has(> aside.w-64) {
+    height: 100dvh;
+    min-height: 100dvh;
+    flex-direction: column;
+  }
+
+  .h-screen > aside.w-64 {
+    position: relative;
+    z-index: 30;
+    width: 100% !important;
+    max-height: min(40dvh, 320px);
+    flex: 0 0 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    padding-top: env(safe-area-inset-top);
+    box-shadow: 0 16px 35px rgba(0, 0, 0, 0.18);
+  }
+
+  .h-screen > aside.w-64 > div:first-child {
+    min-width: 0;
+  }
+
+  .h-screen > aside.w-64 nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+    overflow: visible;
+    padding: 0.5rem 0.75rem 0.75rem;
+  }
+
+  .h-screen > aside.w-64 nav > button,
+  .h-screen > aside.w-64 nav > a {
+    width: 100% !important;
+    min-width: 0;
+    min-height: 44px;
+    justify-content: flex-start;
+    white-space: normal;
+  }
+
+  .h-screen > aside.w-64 nav > button span,
+  .h-screen > aside.w-64 nav > a span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .h-screen > aside.w-64 > div:last-child {
+    min-height: 52px;
+    padding-block: 0.5rem;
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+
+  .h-screen:has(> aside.w-64) > main {
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    overflow-x: hidden;
+    padding: 1rem !important;
+    padding-bottom: max(1rem, env(safe-area-inset-bottom)) !important;
+    scroll-padding-top: 1rem;
+  }
+
+  table {
+    min-width: 640px;
+  }
+
+  th,
+  td {
+    vertical-align: top;
+  }
+
+  form .flex.gap-3,
+  form .flex.gap-4 {
+    flex-wrap: wrap;
+  }
+
+  form .flex.gap-3 > *,
+  form .flex.gap-4 > * {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .h-screen > aside.w-64 {
+    max-height: min(44dvh, 340px);
+  }
+
+  .h-screen > aside.w-64 nav {
+    grid-template-columns: 1fr;
+    padding-inline: 0.625rem;
+  }
+
+  .h-screen > aside.w-64 nav > button,
+  .h-screen > aside.w-64 nav > a {
+    min-height: 46px;
+    padding-block: 0.65rem;
+  }
+
+  .h-screen:has(> aside.w-64) > main {
+    padding: 0.75rem !important;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom)) !important;
+  }
+
+  .fixed.top-4.right-4 {
+    left: 0.75rem;
+    right: 0.75rem;
+    top: max(0.75rem, env(safe-area-inset-top));
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  button,
+  select,
+  input:not([type="checkbox"]):not([type="radio"]),
+  a.rounded,
+  a[class*="px-"] {
+    min-height: 44px;
+  }
+
+  form .flex.items-center.gap-4,
+  form .flex.gap-3,
+  form .flex.gap-4 {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  form .flex.items-center.gap-4 > *,
+  form .flex.gap-3 > *,
+  form .flex.gap-4 > * {
+    width: 100%;
+  }
+
+  form input[type="file"] {
+    width: 100%;
+  }
+
+  .grid.grid-cols-2,
+  .grid.grid-cols-3,
+  .grid.grid-cols-4 {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .max-w-7xl,
+  .max-w-6xl,
+  .max-w-5xl,
+  .max-w-4xl,
+  .max-w-3xl,
+  .max-w-2xl {
+    width: 100%;
+    min-width: 0;
+  }
+
+  table {
+    min-width: 560px;
+    font-size: 0.75rem;
+  }
+
+  th,
+  td {
+    padding: 0.625rem !important;
+  }
+
+  h1,
+  h2,
+  h3,
+  p,
+  label,
+  td,
+  th {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 380px) {
+  .h-screen:has(> aside.w-64) > main {
+    padding-inline: 0.625rem !important;
+  }
+
+  .h-screen > aside.w-64 nav {
+    padding-inline: 0.5rem;
+  }
+
+  table {
+    min-width: 520px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

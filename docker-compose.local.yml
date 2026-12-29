@@ -35,7 +35,8 @@ services:
 
   migrate:
     build:
-      context: ./backend
+      context: .
+      dockerfile: apps/backend/Dockerfile
       target: migrator
     entrypoint: []
     command: ["npm", "run", "db:migrate"]
@@ -51,7 +52,9 @@ services:
         condition: service_healthy
 
   backend:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
     entrypoint: []
     command: ["node", "dist/index.js"]
     env_file: ${LOCAL_ENV_FILE:-.env.local}
@@ -84,7 +87,9 @@ services:
         condition: service_started
 
   worker:
-    build: ./backend
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
     entrypoint: []
     command: ["node", "dist/worker.js"]
     env_file: ${LOCAL_ENV_FILE:-.env.local}
@@ -116,7 +121,8 @@ services:
 
   frontend:
     build:
-      context: ./frontend
+      context: .
+      dockerfile: apps/frontend/Dockerfile
       args:
         NEXT_PUBLIC_API_URL: http://localhost:8080/api/v1
     environment:

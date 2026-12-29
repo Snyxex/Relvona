@@ -90,7 +90,8 @@ services:
 
   backend:
     build:
-      context: ./backend
+      context: .
+      dockerfile: apps/backend/Dockerfile
     # Explicitly bypass the image Infisical entrypoint for isolated CI smoke tests.
     # An empty entrypoint is not reliably preserved by all Podman Compose providers.
     entrypoint: ["node"]
@@ -136,7 +137,8 @@ services:
 
   frontend:
     build:
-      context: ./frontend
+      context: .
+      dockerfile: apps/frontend/Dockerfile
       args:
         NEXT_PUBLIC_API_URL: http://backend:8080/api/v1
     environment:

@@ -1,0 +1,164 @@
+openapi: 3.1.0
+info:
+  title: Relvona API Excerpt
+  version: 1.0.0-rc.1
+  license:
+    name: Apache-2.0
+servers:
+  - url: /api/v1
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: supportai.session_token
+    apiKey:
+      type: apiKey
+      in: header
+      name: X-API-Key
+    metricsBearer:
+      type: http
+      scheme: bearer
+  parameters:
+    organizationId:
+      in: header
+      name: X-Organization-Id
+      schema:
+        type: string
+        format: uuid
+paths:
+  /health/live:
+    get:
+      servers:
+        - url: /
+      summary: Liveness probe
+      responses:
+        '200':
+          description: Service process is running
+  /health/ready:
+    get:
+      servers:
+        - url: /
+      summary: Readiness probe covering database, Redis, and object storage
+      responses:
+        '200':
+          description: All dependencies are ready
+        '503':
+          description: One or more dependencies are degraded
+  /metrics:
+    get:
+      servers:
+        - url: /
+      summary: Prometheus metrics (requires METRICS_TOKEN or platform admin session)
+      security:
+        - metricsBearer: []
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Prometheus text format metrics
+        '401':
+          description: Authentication required
+        '403':
+          description: Platform administrator permission required
+  /auth/bootstrap-status:
+    get:
+      summary: Check whether initial platform-admin bootstrap is required
+      responses:
+        '200':
+          description: Bootstrap requirement status
+  /auth/setup/platform-admin:
+    post:
+      summary: Create initial platform administrator and organization
+      responses:
+        '201':
+          description: Platform admin created
+        '400':
+          description: Invalid setup payload or password policy failure
+        '403':
+          description: Missing or invalid bootstrap token
+        '409':
+          description: Platform admin already exists
+  /auth/me:
+    get:
+      summary: Return the authenticated user profile and platform permissions
+      security:
+        - sessionCookie: []
+      responses:
+        '200':
+          description: Authenticated user summary
+        '401':
+          description: Authentication required
+  /conversations:
+    get:
+      summary: List tenant-scoped conversations with pagination and filters
+      security:
+        - sessionCookie: []
+        - apiKey: []
+      parameters:
+        - $ref: '#/components/parameters/organizationId'
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+        - in: query
+          name: offset
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 100000
+      responses:
+        '200':
+          description: Paginated conversation list
+  /tickets:
+    get:
+      summary: List tenant-scoped support tickets
+      security:
+        - sessionCookie: []
+        - apiKey: []
+      parameters:
+        - $ref: '#/components/parameters/organizationId'
+      responses:
+        '200':
+          description: Ticket list
+  /admin/mail-server:
+    get:
+      summary: Read tenant SMTP notification settings (without encrypted secrets)
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/organizationId'
+      responses:
+        '200':
+          description: Mail server configuration
+  /admin/mail-server/test:
+    post:
+      summary: Verify SMTP connectivity and credentials under SSRF policy
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/organizationId'
+      responses:
+        '200':
+          description: Connection verified
+        '400':
+          description: Validation or connection error
+  /widget/config:
+    get:
+      summary: Public widget configuration gated by assistantId, widgetKey, and Origin
+      responses:
+        '200':
+          description: Public assistant widget configuration
+        '401':
+          description: Invalid widget integration or origin
+  /widget/message/stream:
+    post:
+      summary: Stream AI assistant response via Server-Sent Events
+      responses:
+        '200':
+          description: SSE token and completion stream
+        '401':
+          description: Invalid widget session or origin
+        '429':
+          description: Tenant quota or rate limit exceeded

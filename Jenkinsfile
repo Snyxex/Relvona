@@ -81,7 +81,7 @@ pipeline {
                 sh '''
                     set -eu
                     podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci sh -lc \
-                      'npm --prefix backend ci && npm --prefix frontend ci'
+                      'npm ci && npx turbo run build --filter=@relvona/contracts'
                 '''
             }
         }
@@ -90,22 +90,32 @@ pipeline {
             parallel {
                 stage('Backend Typecheck') {
                     steps {
-                        sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm --prefix backend run typecheck'
+                        sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npx turbo run typecheck --filter=relvona-backend'
+                    }
+                }
+                stage('Backend Lint') {
+                    steps {
+                        sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npx turbo run lint --filter=relvona-backend'
                     }
                 }
                 stage('Frontend Typecheck') {
                     steps {
-                        sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm --prefix frontend run typecheck'
+                        sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npx turbo run typecheck --filter=frontend'
+                    }
+                }
+                stage('Frontend Full Lint') {
+                    steps {
+                        sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npx turbo run lint --filter=frontend'
                     }
                 }
                 stage('Frontend Lint') {
                     steps {
-                        sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps -e CHANGE_TARGET="${CHANGE_TARGET:-}" ci npm --prefix frontend run lint:ci'
+                        sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps -e CHANGE_TARGET="${CHANGE_TARGET:-}" ci npm --prefix apps/frontend run lint:ci'
                     }
                 }
                 stage('Frontend Format') {
                     steps {
-                        sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps -e CHANGE_TARGET="${CHANGE_TARGET:-}" ci npm --prefix frontend run format:ci'
+                        sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps -e CHANGE_TARGET="${CHANGE_TARGET:-}" ci npm --prefix apps/frontend run format:ci'
                     }
                 }
             }
@@ -115,12 +125,12 @@ pipeline {
             parallel {
                 stage('Backend Build') {
                     steps {
-                        sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm --prefix backend run build'
+                        sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npx turbo run build --filter=relvona-backend...'
                     }
                 }
                 stage('Frontend Build') {
                     steps {
-                        sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm --prefix frontend run build'
+                        sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npx turbo run build --filter=frontend...'
                     }
                 }
             }
@@ -135,7 +145,7 @@ pipeline {
                     podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci node -e \
                       "let attempts=0; const wait=async()=>{ try { await fetch('http://rustfs:9000'); console.log('RustFS is reachable'); } catch(error) { if (++attempts >= 30) throw error; await new Promise(resolve=>setTimeout(resolve,1000)); return wait(); } }; wait().catch(error=>{ console.error(error); process.exit(1); });"
                     podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm ci sh -lc \
-                      'DATABASE_URL="$DATABASE_ADMIN_URL" npm --prefix backend run db:migrate'
+                      'DATABASE_URL="$DATABASE_ADMIN_URL" npm --prefix apps/backend run db:migrate'
                 '''
             }
         }
@@ -146,26 +156,26 @@ pipeline {
                     parallel {
                         stage('Unit Tests') {
                             steps {
-                                sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm --prefix backend run test:ci:unit'
+                                sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm --prefix apps/backend run test:ci:unit'
                             }
                         }
                         stage('AI Engine Tests') {
                             options { timeout(time: 12, unit: 'MINUTES') }
                             steps {
-                                sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm --prefix backend run test:ci:ai'
+                                sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm --prefix apps/backend run test:ci:ai'
                             }
                         }
                         stage('Frontend UI Utility Tests') {
                             steps {
-                                sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm --prefix frontend run test:ui-utils'
+                                sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm --prefix apps/frontend run test:ui-utils'
                             }
                         }
                         stage('Security Tests') {
                             steps {
                                 sh '''
-                                    podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm --prefix backend run test:ci:security
-                                    podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm --prefix frontend run test:security
-                                    podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm --prefix frontend run test:security:integration
+                                    podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm --prefix apps/backend run test:ci:security
+                                    podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm --prefix apps/frontend run test:security
+                                    podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm --prefix apps/frontend run test:security:integration
                                 '''
                             }
                         }
@@ -174,7 +184,7 @@ pipeline {
                 stage('Integration Tests') {
                     options { timeout(time: 20, unit: 'MINUTES') }
                     steps {
-                        sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm --prefix backend run test:ci:integration'
+                        sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm --prefix apps/backend run test:ci:integration'
                     }
                 }
             }
@@ -182,28 +192,29 @@ pipeline {
 
         stage('PipeX Validation') {
             steps {
-                sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm --prefix backend run test:pipex'
+                sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm --prefix apps/backend run test:pipex'
             }
         }
 
         stage('Orbis Compatibility') {
             steps {
-                sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci node backend/scripts/check-orbis-compat.mjs'
+                sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci node apps/backend/scripts/check-orbis-compat.mjs'
             }
         }
 
         stage('Dependency Audit') {
-            parallel {
-                stage('Backend Audit') {
-                    steps {
-                        sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm --prefix backend audit --audit-level=high'
-                    }
-                }
-                stage('Frontend Audit') {
-                    steps {
-                        sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm --prefix frontend audit --audit-level=high'
-                    }
-                }
+            steps {
+                sh 'podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" run --rm --no-deps ci npm audit --audit-level=high'
+            }
+        }
+
+        stage('License Compliance') {
+            steps {
+                sh '''
+                    test -f LICENSE
+                    test -f NOTICE
+                    test -f THIRD-PARTY-NOTICES.md
+                '''
             }
         }
 
@@ -241,16 +252,109 @@ pipeline {
             }
         }
 
+        stage('Browser E2E & CSP') {
+            options { timeout(time: 15, unit: 'MINUTES') }
+            steps {
+                sh '''
+                    set -eu
+                    mkdir -p artifacts
+                    podman run --rm --userns=keep-id --shm-size=1g \
+                      -v "${PWD}:/work" -w /work/apps/frontend \
+                      -e CI=true \
+                      -e HOME=/tmp \
+                      docker.io/mcr.microsoft.com/playwright:v1.65.2-noble \
+                      npx playwright test --project=chromium --project=firefox --project=webkit --project=mobile-chrome --project=tablet
+                '''
+            }
+        }
+
+        stage('Container Vulnerability Scan & SBOM') {
+            options { timeout(time: 20, unit: 'MINUTES') }
+            steps {
+                sh '''
+                    set -eu
+                    mkdir -p artifacts
+                    git_sha=$(git rev-parse HEAD)
+                    short_sha=$(git rev-parse --short=8 HEAD)
+                    podman build --format oci --build-arg GIT_COMMIT="${git_sha}" -f apps/backend/Dockerfile -t "relvona-backend:${short_sha}" .
+                    podman build --format oci --build-arg GIT_COMMIT="${git_sha}" --build-arg NEXT_PUBLIC_API_URL="http://backend:8080/api/v1" -f apps/frontend/Dockerfile -t "relvona-frontend:${short_sha}" .
+
+                    CID=$(podman run -d --read-only --cap-drop=ALL --security-opt no-new-privileges:true --tmpfs /tmp:rw,noexec,nosuid,size=64m -p 127.0.0.1:13000:3000 -e NEXT_PUBLIC_API_URL=http://127.0.0.1:8080/api/v1 "relvona-frontend:${short_sha}")
+                    trap "podman rm -f $CID >/dev/null 2>&1 || true" EXIT
+                    READY=0
+                    for i in $(seq 1 20); do
+                        if curl -sf http://127.0.0.1:13000/ >/dev/null; then
+                            READY=1
+                            break
+                        fi
+                        sleep 1
+                    done
+                    if [ "$READY" -ne 1 ]; then
+                        podman logs "$CID" || true
+                        exit 1
+                    fi
+                    podman stop -t 10 "$CID"
+
+                    scan_dir=$(mktemp -d)
+                    trap 'rm -rf "$scan_dir"' EXIT
+                    trivy_cache="${HOME:-/var/lib/jenkins-agent}/.cache/trivy"
+                    mkdir -p "$trivy_cache" 2>/dev/null || trivy_cache="/tmp/relvona-trivy-cache"
+                    mkdir -p "$trivy_cache"
+
+                    for svc in backend frontend; do
+                        podman save --format docker-archive -o "${scan_dir}/${svc}.tar" "relvona-${svc}:${short_sha}"
+                        podman run --rm --userns=keep-id \
+                          -v "${scan_dir}:/scan" \
+                          -v "${trivy_cache}:/tmp/trivy-cache" \
+                          -e HOME=/tmp \
+                          -e TRIVY_CACHE_DIR=/tmp/trivy-cache \
+                          docker.io/aquasec/trivy:latest image --input "/scan/${svc}.tar" --scanners vuln --severity HIGH,CRITICAL --exit-code 1
+                        podman run --rm --userns=keep-id \
+                          -v "${scan_dir}:/scan" \
+                          -v "${trivy_cache}:/tmp/trivy-cache" \
+                          -e HOME=/tmp \
+                          -e TRIVY_CACHE_DIR=/tmp/trivy-cache \
+                          docker.io/aquasec/trivy:latest image --input "/scan/${svc}.tar" --format cyclonedx --output "/scan/sbom-${svc}.cdx.json"
+                        test -s "${scan_dir}/sbom-${svc}.cdx.json"
+                        mv "${scan_dir}/sbom-${svc}.cdx.json" "artifacts/sbom-${svc}.cdx.json"
+                    done
+                '''
+            }
+        }
+
         stage('Artifacts') {
             steps {
                 sh '''
                     set -eu
                     mkdir -p artifacts
-                    tar -czf artifacts/relvona-backend.tgz -C backend dist package.json package-lock.json
-                    tar -czf artifacts/relvona-frontend.tgz -C frontend .next/standalone .next/static public package.json package-lock.json
+                    tar -czf artifacts/relvona-backend.tgz package.json package-lock.json packages/contracts/dist packages/contracts/package.json apps/backend/dist apps/backend/package.json
+                    tar -czf artifacts/relvona-frontend.tgz package.json package-lock.json apps/frontend/.next/standalone apps/frontend/.next/static apps/frontend/public apps/frontend/package.json
                     podman compose --env-file "${CI_ENV_FILE}" -f "${CI_COMPOSE_FILE}" images --format json > artifacts/docker-images.json
-                    sha256sum artifacts/*.tgz > artifacts/SHA256SUMS
+                    git_sha=$(git rev-parse HEAD)
+                    sbom_be_sha=$(sha256sum artifacts/sbom-backend.cdx.json | awk '{print $1}')
+                    sbom_fe_sha=$(sha256sum artifacts/sbom-frontend.cdx.json | awk '{print $1}')
+                    cat > artifacts/provenance.json <<EOF
+{
+  "_type": "https://in-toto.io/Statement/v1",
+  "predicateType": "https://slsa.dev/provenance/v1",
+  "subject": [
+    { "name": "artifacts/sbom-backend.cdx.json", "digest": { "sha256": "${sbom_be_sha}" } },
+    { "name": "artifacts/sbom-frontend.cdx.json", "digest": { "sha256": "${sbom_fe_sha}" } }
+  ],
+  "predicate": {
+    "buildDefinition": {
+      "buildType": "https://relvona.snyxe.de/jenkins/podman-oci/v1",
+      "externalParameters": { "revision": "${git_sha}" }
+    },
+    "runDetails": {
+      "builder": { "id": "${BUILD_URL:-jenkins-local}" }
+    }
+  }
+}
+EOF
+                    (cd artifacts && sha256sum relvona-backend.tgz relvona-frontend.tgz sbom-backend.cdx.json sbom-frontend.cdx.json provenance.json > SHA256SUMS)
                 '''
+                junit allowEmptyResults: true, testResults: 'artifacts/playwright-junit.xml'
                 archiveArtifacts artifacts: 'artifacts/**', fingerprint: true, onlyIfSuccessful: true
             }
         }

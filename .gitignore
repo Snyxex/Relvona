@@ -40,13 +40,20 @@ build/Release
 
 # Dependency directories
 node_modules/
+**/node_modules/
 jspm_packages/
 
 # Snowpack dependency directory
 web_modules/
 
-# TypeScript cache
+# TypeScript and Turborepo caches
 *.tsbuildinfo
+.turbo/
+
+# Testing and CI artifacts
+artifacts/
+test-results/
+playwright-report/
 
 # Optional npm cache directory
 .npm

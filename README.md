@@ -100,6 +100,9 @@ The repository includes wiki-style documentation under [`docs/`](docs/index.md).
 | [IAM security assessment](docs/security/implementation-plan.md) | Authentication threat model, remediation roadmap and compliance evidence |
 | [Platform administration](docs/platform-administration.md) | Deployment-wide administration |
 | [Production operations](docs/production-operations.md) | Deployment, backup, restore, monitoring, rollback, and incidents |
+| [Production readiness audit](docs/audits/production-readiness.md) | Verified checks, hardening controls, and environment limits |
+| [HTTP API reference](docs/api/README.md) | Auth boundaries and OpenAPI excerpt (`docs/api/openapi.yaml`) |
+| [Roadmap](ROADMAP.md) & [Changelog](CHANGELOG.md) | Milestone status and release history |
 | [Object storage](docs/object-storage.md) | S3-compatible attachment storage |
 | [Privacy architecture](docs/privacy-architecture.md) | Privacy architecture notes |
 | [Technology stack](docs/technologie-stack.md) | Architecture and technologies |
@@ -116,15 +119,13 @@ Requirements:
 ```bash
 git clone https://github.com/Snyxex/Relvona.git
 cd Relvona
-cp backend/.env.example backend/.env
-cp frontend/.env.example frontend/.env.local
+cp apps/backend/.env.example apps/backend/.env
+cp apps/frontend/.env.example apps/frontend/.env.local
 docker compose up -d postgres redis
-npm --prefix backend install
-npm --prefix frontend install
-npm --prefix backend run db:push
-npm --prefix backend run db:seed
-npm run dev:backend
-npm run dev:frontend
+npm install
+npm --workspace=relvona-backend run db:migrate
+npm --workspace=relvona-backend run db:seed
+npm run dev
 ```
 
 The included development/seed configuration is for local use only. Never reuse local example passwords, tokens, or secrets in production.
@@ -187,4 +188,4 @@ Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before openin
 
 ## License
 
-Relvona is licensed under the [Apache License 2.0](LICENSE).
+Relvona is licensed under the [Apache License 2.0](LICENSE). See [`NOTICE`](NOTICE) and [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) for attribution.
